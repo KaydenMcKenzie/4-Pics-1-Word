@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+if (index < PUZZLES.length - 1){ loadPuzzle(index+1); }
+else {
+els.status.textContent = 'All puzzles complete! Great job!';
+els.message.textContent = 'Reload the page to play again.';
+}
+}
+
+
+function updateRemovedCount(){ els.removed.textContent = removedLetters.size; }
+
+
+// --- Controls ---
+document.getElementById('hintBtn').addEventListener('click', () => {
+// remove up to 5 letters that are not present in the answer
+const letters = [...els.kbd.querySelectorAll('.key:not([disabled])')].map(b=>b.dataset.letter);
+const wrong = letters.filter(ch => !currentAnswer.includes(ch));
+shuffle(wrong).slice(0,5).forEach(ch => disableLetter(ch));
+els.message.textContent = 'Removed some incorrect letters.';
+});
+
+
+document.getElementById('letterBtn').addEventListener('click', () => {
+// reveal a correct letter in a random empty slot
+const empties = filled.map((v,i)=> v===''? i : -1).filter(i=>i!==-1);
+if (!empties.length) return;
+const i = empties[Math.floor(Math.random()*empties.length)];
+const correct = currentAnswer[i];
+filled[i] = correct;
+renderAnswer();
+els.message.textContent = `Revealed a letter! (${correct})`;
+// Optional: remove a wrong letter to keep difficulty fair
+const wrongLeft = [...els.kbd.querySelectorAll('.key:not([disabled])')].map(b=>b.dataset.letter).filter(ch=>!currentAnswer.includes(ch));
+if (wrongLeft.length) disableLetter(wrongLeft[0]);
+maybeCheck();
+});
+
+
+document.getElementById('solveBtn').addEventListener('click', () => {
+filled = currentAnswer.split('');
+renderAnswer();
+successAnimation(() => nextPuzzle());
+});
+
+
+document.getElementById('clearBtn').addEventListener('click', () => {
+filled = Array.from({length: currentAnswer.length}, ()=>'');
+renderAnswer();
+els.message.textContent = 'Cleared.';
+});
+
+
+function disableLetter(ch){
+const btn = els.kbd.querySelector(`.key[data-letter="${ch}"]`);
+if (btn && !btn.disabled){ btn.disabled = true; removedLetters.add(ch); updateRemovedCount(); }
+}
+
+
+function shuffle(a){ for (let i=a.length-1;i>0;i--){ const j = Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]]; } return a; }
+
+
+// allow typing from the physical keyboard
+window.addEventListener('keydown', (e)=>{
+const k = e.key.toUpperCase();
+if (k.length===1 && k>='A' && k<='Z') addLetter(k);
+if (e.key === 'Backspace'){
+// clear last filled slot
+for (let i=filled.length-1;i>=0;i--){ if (filled[i]){ filled[i] = ''; break; } }
+renderAnswer();
+}
+});
+
+
+// boot
+loadPuzzle(0);
+</script>
+</body>
+</html>
